@@ -10,6 +10,9 @@ desktop.ini
 *.swp
 *~
 
+# WorkBuddy 本地状态与记忆
+.workbuddy/
+
 # 脚本运行产物（正常写到 %TEMP% 和 ProgramData\DoubaoBackup，这里兜底）
 *.log
 *.tmp

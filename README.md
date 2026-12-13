@@ -1,4 +1,4 @@
-# simplify
+# huawei-pc-manager-simplify
 
 华为电脑管家化简项目。
 
