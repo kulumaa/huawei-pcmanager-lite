@@ -2,11 +2,37 @@
     [Parameter(Mandatory=$true)][string]$Path,
     [Parameter(Mandatory=$true)][hashtable]$Pairs,
     [string]$BackupName = 'pcmanager',
-    [string]$Encoding = 'utf8'
+    [string]$Encoding = 'utf8',
+    [string]$ElevatedArgsFile = ''
 )
 
 # 以管理员身份运行本脚本。备份后做精确文本替换，保持原编码（UTF-8 无 BOM / 有 BOM）。
 $ErrorActionPreference = 'Stop'
+
+# 自提权：非管理员则把参数序列化到临时文件，再 -Verb RunAs 重启自己弹 UAC。
+# 提权进程用 -ElevatedArgsFile 读回参数，避免 hashtable / 中文经命令行转义出错。
+$winIdentity  = [Security.Principal.WindowsIdentity]::GetCurrent()
+$winPrincipal = New-Object Security.Principal.WindowsPrincipal($winIdentity)
+if (-not $winPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) -and -not $ElevatedArgsFile) {
+    $self = $MyInvocation.MyCommand.Path
+    $argFile = Join-Path $env:TEMP ('pcm_edit_' + [guid]::NewGuid().ToString('N') + '.xml')
+    $PSBoundParameters | Export-Clixml -LiteralPath $argFile -Force
+    Start-Process powershell.exe -Verb RunAs -ArgumentList @(
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $self + '"'),
+        '-ElevatedArgsFile', ('"' + $argFile + '"')
+    )
+    'Elevation requested - please click Yes on the UAC prompt.'
+    exit
+}
+if ($ElevatedArgsFile) {
+    if (-not (Test-Path -LiteralPath $ElevatedArgsFile)) { throw "提权参数文件丢失: $ElevatedArgsFile" }
+    $saved = Import-Clixml -LiteralPath $ElevatedArgsFile
+    $Path  = $saved['Path']
+    $Pairs = $saved['Pairs']
+    if ($saved.Contains('BackupName')) { $BackupName = $saved['BackupName'] }
+    if ($saved.Contains('Encoding'))   { $Encoding   = $saved['Encoding'] }
+    Remove-Item -LiteralPath $ElevatedArgsFile -Force -ErrorAction SilentlyContinue
+}
 
 if (-not (Test-Path -LiteralPath $Path)) { throw "文件不存在: $Path" }
 

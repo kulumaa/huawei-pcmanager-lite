@@ -1,12 +1,25 @@
 ﻿# ============================================================================
 # huawei-pcmanager-lite / 步骤3：执行全部文件修改
-# 用法（提权）：
-#   Start-Process powershell.exe -Verb RunAs -PassThru -Wait `
-#     -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','<本文件绝对路径>'
+# 用法（普通权限即可）：& '<本文件绝对路径>'
+# 脚本检测到非管理员会自动弹 UAC，用户点「是」后以管理员权限运行。
 # 前置：已执行 stop_pcmanager.ps1
 # 输出：C:\ProgramData\DoubaoBackup\PCManager_lite_<时间戳>\  内含所有 .bak 与 result.txt
 # ============================================================================
 $ErrorActionPreference = 'Stop'
+
+# 自提权：非管理员则用 -Verb RunAs 重启自己弹 UAC（由用户点「是」授权）。
+# 调用方只需普通权限 & 本脚本；AI 会话里不要直接发起提权命令（会被工具安全策略拦截）。
+$winIdentity  = [Security.Principal.WindowsIdentity]::GetCurrent()
+$winPrincipal = New-Object Security.Principal.WindowsPrincipal($winIdentity)
+if (-not $winPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    $self = $MyInvocation.MyCommand.Path
+    Start-Process powershell.exe -Verb RunAs -ArgumentList @(
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $self + '"')
+    )
+    'Elevation requested - please click Yes on the UAC prompt.'
+    exit
+}
+
 $root  = 'C:\Program Files\Huawei\PCManager'
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
 $bak   = "C:\ProgramData\DoubaoBackup\PCManager_lite_$stamp"

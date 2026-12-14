@@ -21,16 +21,16 @@
 
 全部脚本在 `huawei-pcmanager-lite\scripts\`，按顺序手工跑，或让 Agent 按 `AGENTS.md` 执行。
 
+三个脚本自带自提权守卫：非管理员时会自己弹 UAC，点「是」后由提权进程完成写入。所以下面都用普通权限启动即可。
+
 ```powershell
-# 1. 停进程（提权）
-Start-Process powershell.exe -Verb RunAs -PassThru -Wait `
-  -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','.\huawei-pcmanager-lite\scripts\stop_pcmanager.ps1'
+# 1. 停进程（脚本自弹 UAC，点「是」）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\huawei-pcmanager-lite\scripts\stop_pcmanager.ps1
 
-# 2. 改文件（提权，一次改完，自动备份）
-Start-Process powershell.exe -Verb RunAs -PassThru -Wait `
-  -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','.\huawei-pcmanager-lite\scripts\apply_lite.ps1'
+# 2. 改文件（脚本自弹 UAC，点「是」；一次改完、自动备份）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\huawei-pcmanager-lite\scripts\apply_lite.ps1
 
-# 3. 起服务 + 截图自检
+# 3. 起服务 + 截图自检（无需提权）
 powershell -NoProfile -ExecutionPolicy Bypass -File .\huawei-pcmanager-lite\scripts\start_pcmanager.ps1
 ```
 
