@@ -1,4 +1,4 @@
-# huawei-pc-manager-simplify
+# huawei-pcmanager-lite
 
 华为电脑管家化简项目。
 
