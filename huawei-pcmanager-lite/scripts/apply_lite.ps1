@@ -145,6 +145,37 @@ if (Test-Path $ac) {
     WriteTxt $ac $t
 }
 
+# ---------------------------------------------------------------- 4.5 关闭「智慧助手·今天」卡片
+# 只把 IntelligentAssistant 的 startupLoaded 置 False：不改名 DLL，保留通知栏/控制中心截图与摄像头卡片
+$cfgp = Join-Path $root 'MessageCenterUI.exe.config'
+if (Test-Path $cfgp) {
+    BakFile $cfgp 'MessageCenterUI.exe.config'
+    $needle = '<module assemblyFile="IntelligentAssistant.dll" moduleType="IntelligentAssistant.AssistantCard, IntelligentAssistant, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" moduleName="IntelligentAssistant" startupLoaded="True" />'
+    $repl   = $needle.Replace('startupLoaded="True"', 'startupLoaded="False"')
+    $bytes  = [IO.File]::ReadAllBytes($cfgp)
+    $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+    $ct     = [IO.File]::ReadAllText($cfgp, [Text.Encoding]::UTF8)
+    if ($ct.Contains($needle)) {
+        $ct = $ct.Replace($needle, $repl)
+        $doneMsg = '4.5 智慧助手·今天 startupLoaded True->False'
+    } elseif ($ct.Contains($repl)) {
+        $doneMsg = '4.5 智慧助手·今天已是 False，跳过（幂等）'
+    } else {
+        throw '4.5 未找到 IntelligentAssistant 模块行，config 未改'
+    }
+    # 校验其余两个模块仍是 True（通知栏 / 控制中心 UI 不能坏）
+    foreach ($m in 'MessageTips','QuickAccess') {
+        if ($ct -notmatch ('assemblyFile="' + $m + '\.dll"[^>]*startupLoaded="True"')) {
+            throw "4.5 校验失败：$m 不再是 True"
+        }
+    }
+    if ($ct -notmatch 'assemblyFile="IntelligentAssistant\.dll"[^>]*startupLoaded="False"') {
+        throw '4.5 校验失败：IntelligentAssistant 未变为 False'
+    }
+    [IO.File]::WriteAllText($cfgp, $ct, (New-Object Text.UTF8Encoding($hasBom)))
+    [void]$log.Add("$doneMsg（其余模块仍 True，BOM 已保留）")
+}
+
 # ---------------------------------------------------------------- 5 DLL 改名（关更新 + 关资讯卡片）
 foreach ($d in 'DllCardNews.dll','DllCardHotTopic.dll','DllCardWeather.dll','MBAUpdaterCheck.dll') {
     $p = Join-Path $root $d

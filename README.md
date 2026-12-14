@@ -30,7 +30,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\huawei-pcmanager-lite\scri
 # 2. 改文件（脚本自弹 UAC，点「是」；一次改完、自动备份）
 powershell -NoProfile -ExecutionPolicy Bypass -File .\huawei-pcmanager-lite\scripts\apply_lite.ps1
 
-# 3. 起服务 + 截图自检（无需提权）
+# 3. 起服务 + 启动管家（无需提权，不截图）
 powershell -NoProfile -ExecutionPolicy Bypass -File .\huawei-pcmanager-lite\scripts\start_pcmanager.ps1
 ```
 

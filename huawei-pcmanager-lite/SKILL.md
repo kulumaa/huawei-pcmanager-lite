@@ -134,10 +134,10 @@ $t = [regex]::Replace($t, '(?s)<plugin>.*?</plugin>', {
 `scripts\start_pcmanager.ps1`（普通权限）：
 
 1. 确认 `MBAMainService` 是 Running；
-2. 启动 `PCManager.exe`，等 12 秒；
-3. 置顶窗口后 `CopyFromScreen` 截图到 `%TEMP%\pcmanager_check.jpg`。
+2. 启动 `PCManager.exe`；
+3. 轮询进程状态，最多等约 20 秒，打印 OK / 警告后即结束。
 
-**截图要求**：先 `SetWindowPos(h, -1, …)` 置顶再 `CopyFromScreen`；`PrintWindow` 对分层窗口只返回空白，不要用；不置顶会拍到前置窗口。
+**不做截图**：脚本只负责起服务 + 起进程 + 报状态，界面验收靠人工看窗口、点菜单。若确需临时截图，须先 `SetWindowPos(h, -1, …)` 置顶再 `CopyFromScreen`；`PrintWindow` 对分层窗口只返回空白，不要用。
 
 临时补改单个文件时用 `scripts\edit_file.ps1`（备份 + 成对文本替换 + 保编码写回），它同样自带自提权守卫、普通权限调用即可、会弹 UAC；别手写 `Set-Content`：
 

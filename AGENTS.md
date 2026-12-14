@@ -16,7 +16,7 @@ huawei-pcmanager-lite/
 └── scripts/
     ├── stop_pcmanager.ps1    # 1 停进程
     ├── apply_lite.ps1        # 3 一次改完（备份 + 全部替换 + 日志）
-    ├── start_pcmanager.ps1   # 4 起服务 + 置顶截图
+    ├── start_pcmanager.ps1   # 4 起服务 + 起进程（不截图）
     └── edit_file.ps1         # 临时补改单个文件
 ```
 
@@ -29,7 +29,7 @@ huawei-pcmanager-lite/
 5. **辅助 `.ps1` 存 UTF-8 带 BOM**，否则 Windows PowerShell 5.1 按 ANSI 读中文注释会报"缺少右 }"。
 6. **`plugincfg.xml` 必须逐 `<plugin>` 块替换**，禁止跨块正则（`(?s)<plugin><open>1</open>.*?<name>X` 会命中别的插件的 `<open>`，导致目标没关、无关插件被关）；写完按块复核：目标是 0、其余仍是 1。`mainpage.xml` 改完必须 `[xml]` 校验通过再落盘。
 7. **只改属性不删节点**；要挪位置就整块搬迁，不要负 padding。
-8. 验证截图前先 `SetWindowPos` 置顶再 `CopyFromScreen`；`PrintWindow` 对分层窗口返回空白，不可用。
+8. `start_pcmanager.ps1` 不做截图，启动后轮询进程状态即结束；界面验收靠人工看窗口/点菜单。若确需临时截图，仍须先 `SetWindowPos` 置顶再 `CopyFromScreen`，`PrintWindow` 对分层窗口返回空白。
 9. **菜单能不能点必须让用户亲手验**，脚本点不出来（抢不到前台焦点）。
 
 ## 边界
@@ -40,5 +40,5 @@ huawei-pcmanager-lite/
 
 ## 交付
 
-- 改完给出：备份路径、逐条改动结果、截图。
+- 改完给出：备份路径、逐条改动结果；界面由用户人工验收（菜单点击必须亲手点）。脚本不产出截图。
 - 用户的验收标准是"点得动、没空洞、功能还在"。任何一项不满足都算没做完，不要用"配置已改"代替验收。
